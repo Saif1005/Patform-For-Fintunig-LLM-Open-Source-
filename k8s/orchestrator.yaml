@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crew-orchestrator
+  namespace: gpt2-agents
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: crew-orchestrator } }
+  template:
+    metadata: { labels: { app: crew-orchestrator } }
+    spec:
+      containers:
+      - name: crew-orchestrator
+        image: crew_orchestrator:latest
+        imagePullPolicy: Never
+        ports: [{ containerPort: 8010 }]
+        env:
+          - name: MODEL_NAME
+            value: "gpt2"
+        # (optionnel) monter un ConfigMap/Secret si besoin
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crew-orchestrator-svc
+  namespace: gpt2-agents
+spec:
+  selector: { app: crew-orchestrator }
+  ports:
+    - port: 8010
+      targetPort: 8010
+  type: NodePort

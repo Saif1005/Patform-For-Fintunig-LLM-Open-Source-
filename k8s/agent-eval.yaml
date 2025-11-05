@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-eval
+  namespace: gpt2-agents
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: agent-eval } }
+  template:
+    metadata: { labels: { app: agent-eval } }
+    spec:
+      containers:
+      - name: agent-eval
+        image: agent_eval:latest
+        imagePullPolicy: Never
+        ports: [{ containerPort: 8000 }]
+        volumeMounts:
+          - name: data
+            mountPath: /data
+          - name: artifacts
+            mountPath: /artifacts
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: shared-pvc }
+        - name: artifacts
+          persistentVolumeClaim: { claimName: shared-pvc }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-eval-svc
+  namespace: gpt2-agents
+spec:
+  selector: { app: agent-eval }
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP

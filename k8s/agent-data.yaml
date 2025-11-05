@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-data
+  namespace: gpt2-agents
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: agent-data } }
+  template:
+    metadata: { labels: { app: agent-data } }
+    spec:
+      containers:
+      - name: agent-data
+        image: agent_data:latest
+        imagePullPolicy: Never
+        ports: [{ containerPort: 8000 }]
+        volumeMounts:
+          - name: shared
+            mountPath: /data
+      volumes:
+        - name: shared
+          persistentVolumeClaim:
+            claimName: shared-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-data-svc
+  namespace: gpt2-agents
+spec:
+  selector: { app: agent-data }
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP

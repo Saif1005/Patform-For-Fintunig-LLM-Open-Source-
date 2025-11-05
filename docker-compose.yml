@@ -1,0 +1,75 @@
+version: "3.9"
+
+
+
+services:
+  # --- Agent 1: Data Preprocessor ---
+  agent_data:
+    build: ./agent_data
+    container_name: agent_data
+    env_file: .env
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./shared/data:/app/data
+    networks:
+      - crew_network
+    restart: unless-stopped
+
+  # --- Agent 2: Trainer (GPU) ---
+  agent_trainer:
+    build: ./agent_trainer
+    container_name: agent_trainer
+    env_file: .env
+    ports:
+      - "8002:8000"
+    volumes:
+      - ./shared/data:/app/data
+      - ./shared/artifacts:/app/artifacts
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    runtime: nvidia  # nécessaire pour le support GPU dans WSL2 ou Linux
+    networks:
+      - crew_network
+    restart: unless-stopped
+
+  # --- Agent 3: Evaluator ---
+  agent_eval:
+    build: ./agent_eval
+    container_name: agent_eval
+    env_file: .env
+    ports:
+      - "8003:8000"
+    volumes:
+      - ./shared/data:/app/data
+      - ./shared/artifacts:/app/artifacts
+    networks:
+      - crew_network
+    restart: unless-stopped
+
+ 
+  crew_orchestrator:
+    build: ./crew_orchestrator
+    container_name: crew_orchestrator
+    env_file: .env
+    ports:
+      - "8010:8010"
+    depends_on:
+      - agent_data
+      - agent_trainer
+      - agent_eval
+    volumes:
+      - ./shared/logs:/app/logs
+    networks:
+      - crew_network
+    restart: unless-stopped
+
+
+networks:
+  crew_network:
+    driver: bridge

@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-trainer
+  namespace: gpt2-agents
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: agent-trainer } }
+  template:
+    metadata: { labels: { app: agent-trainer } }
+    spec:
+      containers:
+      - name: agent-trainer
+        image: agent_trainer:latest
+        imagePullPolicy: Never
+        ports: [{ containerPort: 8000 }]
+        volumeMounts:
+          - name: data
+            mountPath: /data
+          - name: artifacts
+            mountPath: /artifacts
+        resources:
+          limits:
+            nvidia.com/gpu: 1   # supprime si pas de GPU
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: shared-pvc }
+        - name: artifacts
+          persistentVolumeClaim: { claimName: shared-pvc }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-trainer-svc
+  namespace: gpt2-agents
+spec:
+  selector: { app: agent-trainer }
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
